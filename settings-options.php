@@ -145,6 +145,7 @@ $options = array(
 							),
 							'ajax_add_to_cart' => $sw( __( 'AJAX Add to Cart', 'fw' ), __( 'Add simple products to the cart from shop archives without a page reload.', 'fw' ), 'yes' ),
 							'show_breadcrumb'  => $sw( __( 'Shop Breadcrumb', 'fw' ), __( 'Show the WooCommerce breadcrumb above shop / product content.', 'fw' ), 'yes' ),
+							'lean_scripts'     => $sw( __( 'Load Shop Scripts Only Where Needed', 'fw' ), __( 'WooCommerce loads its general scripts, and jQuery with them, on every page of the site, including pages with nothing from the shop on them. With this on, those scripts are left off pages that show no product, cart, checkout or account content, so those pages paint sooner. Shop pages, and any page with a product element or WooCommerce shortcode, are not changed. Order attribution (where a customer first came from) keeps running on every page. Turn it off if something that relies on WooCommerce scripts stops working on a page outside the shop.', 'fw' ), 'yes' ),
 						),
 					),
 				),

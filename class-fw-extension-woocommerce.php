@@ -165,6 +165,11 @@ class FW_Extension_Woocommerce extends FW_Extension {
 		add_action( 'woocommerce_after_shop_loop_item', array( $this, '_action_loop_tools' ), 15 );
 
 		if ( ! is_admin() ) {
+			// Keep WooCommerce's general scripts (and the jQuery they pull in) off
+			// pages that show nothing from the shop. 9 = before WooCommerce queues
+			// them, 11 = straight after.
+			add_action( 'wp_enqueue_scripts', array( $this, '_action_note_shop_scripts' ), 9 );
+			add_action( 'wp_enqueue_scripts', array( $this, '_action_trim_shop_scripts' ), 11 );
 			add_action( 'wp_enqueue_scripts', array( $this, '_action_enqueue_storefront' ), 21 );
 			add_filter( 'body_class', array( $this, '_filter_body_class' ) );
 		}
@@ -215,6 +220,96 @@ class FW_Extension_Woocommerce extends FW_Extension {
 		}
 
 		return false;
+	}
+
+	/**
+	 * WooCommerce's general front-end scripts, queued by it on every page.
+	 *
+	 * @var string[]
+	 */
+	private $shop_script_handles = array( 'woocommerce', 'wc-add-to-cart' );
+
+	/** @var string[] Handles something else had already asked for before WooCommerce did. */
+	private $shop_scripts_wanted = array();
+
+	/**
+	 * @internal
+	 */
+	public function _action_note_shop_scripts() {
+		foreach ( $this->shop_script_handles as $handle ) {
+			if ( wp_script_is( $handle, 'enqueued' ) ) {
+				$this->shop_scripts_wanted[] = $handle;
+			}
+		}
+	}
+
+	/**
+	 * Take WooCommerce's general scripts off pages that have nothing from the shop.
+	 *
+	 * WooCommerce queues `woocommerce` and `wc-add-to-cart` on every front-end page,
+	 * and through them jQuery, jQuery Migrate, BlockUI and js-cookie, whether or not
+	 * the page has a product on it. On a page without shop content they do nothing,
+	 * and jQuery in the head delays the first paint.
+	 *
+	 * Only those two are removed, and only here, straight after WooCommerce queued
+	 * them: anything that asks for one later (a product element, the sticky bar, a
+	 * widget) gets it back, and the cart-fragments and order-attribution scripts are
+	 * never touched. jQuery is not removed directly; it simply stops being printed
+	 * once nothing on the page depends on it.
+	 *
+	 * @internal
+	 */
+	public function _action_trim_shop_scripts() {
+		if ( ! upwc_wc_truthy( $this->get_setting( 'lean_scripts', 'yes' ) ) || $this->page_needs_shop_scripts() ) {
+			return;
+		}
+		foreach ( $this->shop_script_handles as $handle ) {
+			if ( ! in_array( $handle, $this->shop_scripts_wanted, true ) ) {
+				wp_dequeue_script( $handle );
+			}
+		}
+	}
+
+	/**
+	 * Does this request show something from the shop?
+	 *
+	 * @return bool
+	 */
+	private function page_needs_shop_scripts() {
+		$needs = false;
+
+		if ( ( function_exists( 'is_woocommerce' ) && is_woocommerce() )
+			|| ( function_exists( 'is_cart' ) && is_cart() )
+			|| ( function_exists( 'is_checkout' ) && is_checkout() )
+			|| ( function_exists( 'is_account_page' ) && is_account_page() )
+			|| ( function_exists( 'is_store_notice_showing' ) && is_store_notice_showing() ) ) {
+			$needs = true;
+		} elseif ( ! is_singular() ) {
+			// An archive, search or 404 page: its content is not one post we can read,
+			// so leave WooCommerce as it is.
+			$needs = true;
+		} else {
+			$post = get_queried_object();
+			$text = ( $post instanceof WP_Post ) ? (string) $post->post_content : '';
+			if ( $post instanceof WP_Post ) {
+				// The page builder keeps its elements in this meta, not in the content.
+				$json = get_post_meta( $post->ID, 'fw:opt:ext:pb:page-builder:json', true );
+				if ( is_string( $json ) ) {
+					$text .= ' ' . $json;
+				}
+			}
+			$needs = '' !== $text && (bool) preg_match(
+				'/\[(?:wc_|woocommerce_|products?\b|product_|add_to_cart|sale_products|best_selling_products|recent_products|featured_products|top_rated_products|related_products|shop_messages)|wp:woocommerce\/|"shortcode"\s*:\s*"wc_|\bclass="[^"]*\b(?:add_to_cart_button|woocommerce)\b/i',
+				$text
+			);
+		}
+
+		/**
+		 * Whether WooCommerce's general scripts stay on this page.
+		 *
+		 * @param bool $needs
+		 */
+		return (bool) apply_filters( 'upwc_page_needs_shop_scripts', $needs );
 	}
 
 	/**

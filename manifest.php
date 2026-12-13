@@ -11,7 +11,7 @@ $manifest['description'] = __(
 	'fw'
 );
 
-$manifest['version']     = '1.0.73';
+$manifest['version']     = '1.0.74';
 $manifest['display']     = true;
 $manifest['standalone']  = true;
 $manifest['thumbnail']   = 'thumbnail.svg';
@@ -42,6 +42,16 @@ $manifest['requirements'] = array(
 
 /**
  * Changelog
+ *
+ * 1.0.74 - Load shop scripts only where needed (Behavior tab, on by default). WooCommerce
+ *          queues its general scripts (woocommerce, wc-add-to-cart) on every front-end page,
+ *          and with them jQuery, jQuery Migrate, BlockUI and js-cookie. They are now taken
+ *          off pages that show nothing from the shop: not a WooCommerce page, cart, checkout
+ *          or account page, no store notice, and no product element, WooCommerce shortcode or
+ *          block in the page. Archives, search and 404 pages are left alone. Anything that
+ *          asks for one of those scripts later still gets it, cart fragments and order
+ *          attribution are never touched, and the filter upwc_page_needs_shop_scripts
+ *          overrides the decision per request.
  *
  * 1.0.71 - AI Assistant abilities (includes/ai-abilities.php, registered only while both this
  *          extension and the AI Assistant (Beta) are active): woo-settings / woo-settings-update
