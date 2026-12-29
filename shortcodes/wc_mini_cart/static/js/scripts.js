@@ -10,7 +10,50 @@
  *    click-outside. data-backdrop="yes" dims the page + locks body scroll.
  */
 ( function () {
+	/* Keep a dropdown panel inside the screen. It hangs from the icon's right
+	   edge (right: 0), so with the icon away from the right of a phone header it
+	   ran off the left side (or the right, for a theme that anchors it left).
+	   Measure it with no offset, then slide it back by the overflow plus a 12px
+	   gutter. Runs as it opens (click) or is hovered, and on resize while open. */
+	var GUTTER = 12;
+	function fitPanel( cart ) {
+		var panel = cart.querySelector( ':scope > .upwc-minicart__panel' );
+		if ( ! panel ) { return; }
+		panel.style.right = '';
+		panel.style.left  = '';
+		var r  = panel.getBoundingClientRect();
+		var vw = document.documentElement.clientWidth || window.innerWidth;
+		var shift = 0;
+		if ( r.left < GUTTER ) {
+			shift = GUTTER - r.left;                 // move right
+		} else if ( r.right > vw - GUTTER ) {
+			shift = ( vw - GUTTER ) - r.right;       // move left (negative)
+		}
+		if ( shift ) {
+			var cs = window.getComputedStyle( panel );
+			if ( cs.right !== 'auto' ) {
+				panel.style.right = ( ( parseFloat( cs.right ) || 0 ) - shift ) + 'px';
+			} else {
+				panel.style.left = ( ( parseFloat( cs.left ) || 0 ) + shift ) + 'px';
+			}
+		}
+	}
+	function fitOpen() {
+		var open = document.querySelectorAll( '.upwc-minicart.is-open:not([data-panel-style="drawer"])' );
+		for ( var k = 0; k < open.length; k++ ) { fitPanel( open[ k ] ); }
+	}
+
 	function initDropdowns( scope ) {
+		var hovers = ( scope || document ).querySelectorAll( '.upwc-minicart[data-trigger="hover"]:not([data-panel-style="drawer"])' );
+		for ( var h = 0; h < hovers.length; h++ ) {
+			( function ( cart ) {
+				if ( cart.__upwcHoverReady ) { return; }
+				cart.__upwcHoverReady = true;
+				cart.addEventListener( 'mouseenter', function () { fitPanel( cart ); } );
+				cart.addEventListener( 'focusin', function () { fitPanel( cart ); } );
+			} )( hovers[ h ] );
+		}
+
 		var carts = ( scope || document ).querySelectorAll( '.upwc-minicart[data-trigger="click"]:not([data-panel-style="drawer"])' );
 		for ( var i = 0; i < carts.length; i++ ) {
 			( function ( cart ) {
@@ -20,6 +63,7 @@
 				toggle.addEventListener( 'click', function ( e ) {
 					e.preventDefault();
 					var open = cart.classList.toggle( 'is-open' );
+					if ( open ) { fitPanel( cart ); }
 					toggle.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
 				} );
 			} )( carts[ i ] );
@@ -101,6 +145,7 @@
 	function init() {
 		bind();
 		closeDropdownsOutside();
+		window.addEventListener( 'resize', fitOpen );
 	}
 
 	if ( document.readyState !== 'loading' ) {

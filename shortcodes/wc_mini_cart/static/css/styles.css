@@ -49,7 +49,10 @@
 	right: 0;
 	z-index: 60;
 	width: 320px;
-	max-width: 90vw;
+	/* Never wider than the screen less a 12px gutter each side; the script then
+	   slides it sideways (inline right) so it sits inside the screen on phones. */
+	max-width: calc(100vw - 24px);
+	box-sizing: border-box;
 	padding: 1rem;
 	background: #fff;
 	color: #1a1a1a;
@@ -217,3 +220,15 @@ body.upwc-drawer-open { overflow: hidden; }
 .upwc-minicart__empty-heading { margin: 0; font-weight: 700; font-size: 1.05rem; }
 .upwc-minicart__empty-text { margin: 0; font-size: 0.85rem; opacity: 0.8; max-width: 22rem; }
 .upwc-minicart__empty-btn { margin-top: 0.75rem; }
+
+/* Header element in a collapsed (phone) header: the theme's safety net gives every
+   non-logo element min-width:0 + overflow:hidden so long text truncates. That clipped
+   this element's dropdown panel and count bubble (and could squeeze the icon away),
+   so the cart keeps its size and lets its panel show, like the Shop cart element. */
+.site-header.site-header .header-main .header-row .header-col > .header-element--mini_cart,
+.site-header.site-header .header-col > .header-element--mini_cart {
+	flex-shrink: 0;
+	min-width: auto;
+	max-width: none;
+	overflow: visible;
+}
